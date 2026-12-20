@@ -207,14 +207,66 @@
       });
     }
 
-    function stopScan() {
+   function stopScan() {
+      const finish = () => {
+        html5Qr = null;
+        document.getElementById('startBtn').style.display = 'block';
+        document.getElementById('stopBtn').style.display = 'none';
+        setStatus(`Scan ended (${scannedSet.size} logged). Returning...`);
+
+        // Attempt to close the tab
+        window.close();
+
+        // Fallback if Android Chrome blocks closing a tab opened from Apps Script
+        setTimeout(() => {
+          setStatus(`✓ Scan ended (${scannedSet.size} logged). Tap the tab close (×) button or swipe back to return to the portal.`, 'ok');
+        }, 400);
+      };
+
       if (html5Qr) {
-        html5Qr.stop().catch(() => {}).finally(() => {
-          html5Qr = null;
-        });
+        html5Qr.stop().catch(() => {}).finally(finish);
+      } else {
+        finish();
       }
-      document.getElementById('startBtn').style.display = 'block';
-      document.getElementById('stopBtn').style.display = 'none';
-      setStatus(`Scan ended. Total tools logged: ${scannedSet.size}`);
     }
+
+  // Read parameters passed from the portal
+    const params = new URLSearchParams(window.location.search);
+    const urlStaff = params.get('staff');
+    const urlAction = params.get('action');
+    const urlSec = params.get('sec');
+    const urlLoc = params.get('loc');
+    const autoStart = params.get('autostart') === '1';
+
+    if (urlStaff) {
+      staffInput.value = urlStaff;
+      localStorage.setItem('trt_staff', urlStaff);
+    }
+    if (urlAction === 'IN' || urlAction === 'OUT') {
+      document.getElementById('action').value = urlAction;
+    }
+    if (urlSec) localStorage.setItem('trt_sec', urlSec);
+    if (urlLoc) localStorage.setItem('trt_loc', urlLoc);
+
+    // Auto-start camera once stations are loaded (or right away from cache)
+    let didAutoStart = false;
+    function tryAutoStart() {
+      if (didAutoStart || !autoStart) return;
+      // Fallback: if staff wasn't passed in URL, use saved name
+      if (!staffInput.value.trim()) {
+        const saved = localStorage.getItem('trt_staff');
+        if (saved) staffInput.value = saved;
+      }
+      if (!staffInput.value.trim()) {
+        setStatus('Enter your Name / Staff ID, then tap Start Live Scan.', 'err');
+        return;
+      }
+      didAutoStart = true;
+      startScan();
+    }
+
+    // Trigger auto-start right after stations finish loading
+    window.addEventListener('load', () => {
+      setTimeout(tryAutoStart, 600);
+    });
   </script>
