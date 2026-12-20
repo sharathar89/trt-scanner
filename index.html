@@ -252,14 +252,7 @@
       }
     }
 
-  // Read parameters passed from the portal
-    const params = new URLSearchParams(window.location.search);
-    const urlStaff = params.get('staff');
-    const urlAction = params.get('action');
-    const urlSec = params.get('sec');
-    const urlLoc = params.get('loc');
-    const autoStart = params.get('autostart') === '1';
-
+  
     if (urlStaff) {
       staffInput.value = urlStaff;
       localStorage.setItem('trt_staff', urlStaff);
