@@ -71,9 +71,20 @@
         opt.textContent = st;
         locInput.appendChild(opt);
       });
-      if (preferredLoc && list.includes(preferredLoc)) {
-        locInput.value = preferredLoc;
-      }
+      if (preferredLoc) {
+    const target = String(preferredLoc).trim().toLowerCase();
+    const match = list.find(st => String(st).trim().toLowerCase() === target);
+    if (match) {
+      locInput.value = match;
+    } else {
+      // Fallback: if the station isn't under this section, add it temporarily or log it
+      const opt = document.createElement('option');
+      opt.value = preferredLoc;
+      opt.textContent = preferredLoc;
+      locInput.appendChild(opt);
+      locInput.value = preferredLoc;
+    }
+  }
     }
 
     // 1. Read parameters passed from the portal FIRST
