@@ -31,7 +31,7 @@
 
     <div class="grid">
       <input id="staffName" class="full" type="text" placeholder="Your Name / Staff ID (saved automatically)" />
-      <select id="action">
+      <select id="action" class="full">
         <option value="OUT">Issue (OUT)</option>
         <option value="IN">Return (IN)</option>
       </select>
@@ -55,19 +55,20 @@
     // Replace with your Apps Script /exec Web App URL
     const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbz9kzpajvmgwU-yxGBnFBAh4M9vcWk_Yz1REI0jCUy7i5rRXuKkv8PbRWaTQh6a6C2Jow/exec';
 
-    let html5Qr = null;
-    const scannedSet = new Set();
-
-    // Restore saved staff name & last location
-    const staffInput = document.getElementById('staffName');
-    const locInput = document.getElementById('location');
     const STATIONS_BY_SECTION = {
       'RSS / TSS': ['Peenya RSS', 'Silkboard RSS', 'RV Road (RVR TSS)', 'Bommasandra (BMSD TSS)'],
       'Depots': ['Peenya Depot', 'Hebbagodi (HBGI)'],
       'Stations / Other': ['HSRL', 'SBJR', 'Store']
     };
 
+    let html5Qr = null;
+    const scannedSet = new Set();
+
+    const staffInput = document.getElementById('staffName');
     const secSelect = document.getElementById('section');
+    const locInput = document.getElementById('location');
+
+    // Populate Section dropdown
     Object.keys(STATIONS_BY_SECTION).forEach(sec => {
       const opt = document.createElement('option');
       opt.value = sec;
@@ -89,13 +90,13 @@
       }
     }
 
-    // Restore last used section & station
+    // Restore saved staff name, section & station
+    staffInput.value = localStorage.getItem('trt_staff') || '';
     const savedSec = localStorage.getItem('trt_sec');
     const savedLoc = localStorage.getItem('trt_loc');
     if (savedSec && STATIONS_BY_SECTION[savedSec]) secSelect.value = savedSec;
     updateStations(savedLoc);
-    staffInput.value = localStorage.getItem('trt_staff') || '';
- 
+
     function beep() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -112,91 +113,4 @@
     function setStatus(msg, cls = '') {
       const el = document.getElementById('status');
       el.textContent = msg;
-      el.className = cls;
-    }
-
-    function addLog(toolId, ok, text) {
-      const log = document.getElementById('log');
-      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-      const row = document.createElement('div');
-      row.className = 'log-item';
-      row.innerHTML = `<span><strong>${toolId}</strong> — ${text}</span><span>${time}</span>`;
-      row.style.color = ok ? '#166534' : '#991b1b';
-      log.prepend(row);
-    }
-
-    function startScan() {
-      const staff = staffInput.value.trim();
-      if (!staff) {
-        alert('Please enter your Name / Staff ID first.');
-        staffInput.focus();
-        return;
-      }
-      localStorage.setItem('trt_staff', staff);
-      localStorage.setItem('trt_loc', locInput.value.trim());
-      localStorage.setItem('trt_sec', secSelect.value);
-
-      scannedSet.clear();
-      document.getElementById('startBtn').style.display = 'none';
-      document.getElementById('stopBtn').style.display = 'block';
-      setStatus('Scanning... point camera at QR codes.');
-
-      html5Qr = new Html5Qrcode('reader');
-      html5Qr.start(
-        { facingMode: 'environment' },
-        { fps: 12, qrbox: { width: 220, height: 220 } },
-        decodedText => {
-          const toolId = decodedText.trim().toUpperCase();
-          if (scannedSet.has(toolId)) return; // avoid duplicate read
-          scannedSet.add(toolId);
-          beep();
-
-          const action = document.getElementById('action').value;
-          const location = action === 'IN' ? 'Store' : (locInput.value.trim() || 'Store');
-          const remarks = document.getElementById('remarks').value.trim();
-
-          setStatus(`Saving ${toolId} (${action})...`);
-
-          fetch(WEB_APP_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // avoids CORS preflight
-            body: JSON.stringify({ staff, toolId, action, location, remarks })
-          })
-          .then(r => r.json())
-          .then(res => {
-            if (res && res.ok) {
-              setStatus(`✓ ${toolId} logged (${scannedSet.size} total)`, 'ok');
-              addLog(toolId, true, `${action} @ ${location}`);
-            } else {
-              scannedSet.delete(toolId);
-              setStatus(`✗ ${toolId}: ${(res && res.msg) || 'Error'}`, 'err');
-              addLog(toolId, false, (res && res.msg) || 'Error');
-            }
-          })
-          .catch(() => {
-            scannedSet.delete(toolId);
-            setStatus(`✗ Network error saving ${toolId}`, 'err');
-            addLog(toolId, false, 'Network error');
-          });
-        },
-        () => {}
-      ).catch(err => {
-        document.getElementById('startBtn').style.display = 'block';
-        document.getElementById('stopBtn').style.display = 'none';
-        setStatus('Camera error: ' + err, 'err');
-      });
-    }
-
-    function stopScan() {
-      if (html5Qr) {
-        html5Qr.stop().catch(() => {}).finally(() => {
-          html5Qr = null;
-        });
-      }
-      document.getElementById('startBtn').style.display = 'block';
-      document.getElementById('stopBtn').style.display = 'none';
-      setStatus(`Scan ended. Total tools logged: ${scannedSet.size}`);
-    }
-  </script>
-</body>
-</html>
+      el.className
