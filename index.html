@@ -68,14 +68,6 @@
     const secSelect = document.getElementById('section');
     const locInput = document.getElementById('location');
 
-    // Populate Section dropdown
-    Object.keys(STATIONS_BY_SECTION).forEach(sec => {
-      const opt = document.createElement('option');
-      opt.value = sec;
-      opt.textContent = sec;
-      secSelect.appendChild(opt);
-    });
-
     function updateStations(preferredLoc) {
       const list = STATIONS_BY_SECTION[secSelect.value] || [];
       locInput.innerHTML = '';
@@ -100,10 +92,51 @@
     function beep() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(920, ctx.currentTime);
-        osc.connect(ctx.destination);
+       function updateStations(preferredLoc) {
+      const list = STATIONS_BY_SECTION[secSelect.value] || [];
+      locInput.innerHTML = '';
+      list.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st;
+        opt.textContent = st;
+        locInput.appendChild(opt);
+      });
+      if (preferredLoc && list.includes(preferredLoc)) {
+        locInput.value = preferredLoc;
+      }
+    }
+
+    function populateSections(map) {
+      STATIONS_BY_SECTION = map;
+      secSelect.innerHTML = '';
+      Object.keys(STATIONS_BY_SECTION).forEach(sec => {
+        const opt = document.createElement('option');
+        opt.value = sec;
+        opt.textContent = sec;
+        secSelect.appendChild(opt);
+      });
+      const savedSec = localStorage.getItem('trt_sec');
+      const savedLoc = localStorage.getItem('trt_loc');
+      if (savedSec && STATIONS_BY_SECTION[savedSec]) secSelect.value = savedSec;
+      updateStations(savedLoc);
+    }
+
+    // Restore saved staff name
+    staffInput.value = localStorage.getItem('trt_staff') || '';
+
+    // Load live Sections & Stations straight from Google Sheet
+    fetch(`${WEB_APP_URL}?action=stations`)
+      .then(r => r.json())
+      .then(map => {
+        if (map && Object.keys(map).length) {
+          populateSections(map);
+          localStorage.setItem('trt_stations_cache', JSON.stringify(map));
+        }
+      })
+      .catch(() => {
+        const cached = localStorage.getItem('trt_stations_cache');
+        if (cached) populateSections(JSON.parse(cached));
+      });
         osc.start();
         osc.stop(ctx.currentTime + 0.12);
       } catch (e) {}
