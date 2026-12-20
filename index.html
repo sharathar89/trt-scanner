@@ -35,7 +35,8 @@
         <option value="OUT">Issue (OUT)</option>
         <option value="IN">Return (IN)</option>
       </select>
-      <input id="location" type="text" placeholder="Station / Location" value="Peenya RSS" />
+      <select id="section" onchange="updateStations()"></select>
+      <select id="location"></select>
       <input id="remarks" class="full" type="text" placeholder="Remarks (optional)" />
     </div>
 
@@ -60,9 +61,41 @@
     // Restore saved staff name & last location
     const staffInput = document.getElementById('staffName');
     const locInput = document.getElementById('location');
-    staffInput.value = localStorage.getItem('trt_staff') || '';
-    locInput.value = localStorage.getItem('trt_loc') || 'Peenya RSS';
+    const STATIONS_BY_SECTION = {
+      'RSS / TSS': ['Peenya RSS', 'Silkboard RSS', 'RV Road (RVR TSS)', 'Bommasandra (BMSD TSS)'],
+      'Depots': ['Peenya Depot', 'Hebbagodi (HBGI)'],
+      'Stations / Other': ['HSRL', 'SBJR', 'Store']
+    };
 
+    const secSelect = document.getElementById('section');
+    Object.keys(STATIONS_BY_SECTION).forEach(sec => {
+      const opt = document.createElement('option');
+      opt.value = sec;
+      opt.textContent = sec;
+      secSelect.appendChild(opt);
+    });
+
+    function updateStations(preferredLoc) {
+      const list = STATIONS_BY_SECTION[secSelect.value] || [];
+      locInput.innerHTML = '';
+      list.forEach(st => {
+        const opt = document.createElement('option');
+        opt.value = st;
+        opt.textContent = st;
+        locInput.appendChild(opt);
+      });
+      if (preferredLoc && list.includes(preferredLoc)) {
+        locInput.value = preferredLoc;
+      }
+    }
+
+    // Restore last used section & station
+    const savedSec = localStorage.getItem('trt_sec');
+    const savedLoc = localStorage.getItem('trt_loc');
+    if (savedSec && STATIONS_BY_SECTION[savedSec]) secSelect.value = savedSec;
+    updateStations(savedLoc);
+    staffInput.value = localStorage.getItem('trt_staff') || '';
+ 
     function beep() {
       try {
         const ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -101,6 +134,7 @@
       }
       localStorage.setItem('trt_staff', staff);
       localStorage.setItem('trt_loc', locInput.value.trim());
+      localStorage.setItem('trt_sec', secSelect.value);
 
       scannedSet.clear();
       document.getElementById('startBtn').style.display = 'none';
