@@ -76,6 +76,27 @@
       }
     }
 
+    // 1. Read parameters passed from the portal FIRST
+    const params = new URLSearchParams(window.location.search);
+    const urlStaff = params.get('staff');
+    const urlAction = params.get('action');
+    const urlSec = params.get('sec');
+    const urlLoc = params.get('loc');
+    const autoStart = params.get('autostart') === '1';
+
+    if (urlStaff) {
+      staffInput.value = urlStaff;
+      localStorage.setItem('trt_staff', urlStaff);
+    } else {
+      staffInput.value = localStorage.getItem('trt_staff') || '';
+    }
+    if (urlAction === 'IN' || urlAction === 'OUT') {
+      document.getElementById('action').value = urlAction;
+    }
+    if (urlSec) localStorage.setItem('trt_sec', urlSec);
+    if (urlLoc) localStorage.setItem('trt_loc', urlLoc);
+
+    // 2. Always prioritize URL sec/loc over cached localStorage
     function populateSections(map) {
       STATIONS_BY_SECTION = map || {};
       secSelect.innerHTML = '';
@@ -85,14 +106,15 @@
         opt.textContent = sec;
         secSelect.appendChild(opt);
       });
-      const savedSec = localStorage.getItem('trt_sec');
-      const savedLoc = localStorage.getItem('trt_loc');
-      if (savedSec && STATIONS_BY_SECTION[savedSec]) secSelect.value = savedSec;
-      updateStations(savedLoc);
-    }
 
-    // Restore saved staff name
-    staffInput.value = localStorage.getItem('trt_staff') || '';
+      const targetSec = urlSec || localStorage.getItem('trt_sec');
+      const targetLoc = urlLoc || localStorage.getItem('trt_loc');
+
+      if (targetSec && STATIONS_BY_SECTION[targetSec]) {
+        secSelect.value = targetSec;
+      }
+      updateStations(targetLoc);
+    }
 
     // Load cached stations immediately if available, then refresh live
     const cachedStations = localStorage.getItem('trt_stations_cache');
